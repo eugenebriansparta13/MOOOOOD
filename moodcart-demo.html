@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MoodCart — Mindful Shopping AI</title>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/face-api.js/0.22.2/face-api.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap');
+
+  :root {
+    --bg: #0c0c0f;
+    --surface: #14141a;
+    --surface2: #1c1c26;
+    --border: #2a2a3a;
+    --accent: #7c6af7;
+    --accent2: #f7a86a;
+    --danger: #f76a6a;
+    --success: #6af7b8;
+    --text: #e8e8f0;
+    --muted: #7a7a9a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── HEADER ─── */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 32px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 22px;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+  .logo span { color: var(--accent); }
+  .header-nav { display: flex; gap: 24px; color: var(--muted); font-size: 14px; }
+  .header-nav a { color: var(--muted); text-decoration: none; transition: color .2s; cursor: pointer; }
+  .header-nav a:hover, .header-nav a.active { color: var(--text); }
+  .header-right { display: flex; align-items: center; gap: 12px; }
+  .cart-btn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: opacity .2s;
+  }
+  .cart-btn:hover { opacity: 0.85; }
+  .user-avatar {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #9b8bf7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 2px solid var(--border);
+    transition: border-color .2s;
+    position: relative;
+  }
+  .user-avatar:hover { border-color: var(--accent); }
+  .user-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px;
+    min-width: 200px;
+    display: none;
+    z-index: 200;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+  .user-dropdown.open { display: block; animation: fade-in .2s; }
+  .user-info-row {
+    padding: 10px 12px 14px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 6px;
+  }
+  .user-info-name { font-weight: 600; font-size: 14px; }
+  .user-info-email { font-size: 12px; color: var(--muted); }
+  .user-plan-badge {
+    display: inline-block;
+    margin-top: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    background: rgba(124,106,247,0.15);
+    color: var(--accent);
+    border: 1px solid rgba(124,106,247,0.3);
+    padding: 2px 8px;
+    border-radius: 10px;
+  }
+  .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--muted);
+    transition: background .15s, color .15s;
+  }
+  .dropdown-item:hover { background: var(--surface); color: var(--text); }
+  .dropdown-item.danger:hover { color: var(--danger); }
+
+  /* ─── MOOD BAR ─── */
+  .mood-bar {
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 13px;
+  }
+  .mood-indicator {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 5px 14px;
+    transition: border-color .4s, background .4s;
+  }
+  .mood-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--success);
+    transition: background .4s;
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .mood-label { font-weight: 500; color: var(--text); }
+  .mood-sub { color: var(--muted); font-size: 12px; }
+  .webcam-status {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .webcam-status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); }
+  .webcam-status-dot.active { background: var(--success); }
+  #webcam-toggle {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 6px;
+    padding: 3px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    transition: all .2s;
+  }
+  #webcam-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ─── PAGE VIEWS ─── */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ─── MAIN LAYOUT ─── */
+  .main {
+    display: grid;
+    grid-template-columns: 1fr 360px;
+    gap: 32px;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 32px 24px;
+  }
+
+  /* ─── PRODUCT CARD ─── */
+  .product-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .product-image-area {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    height: 280px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .product-image-area::before {
+    content: '';
+    position: absolute;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(124,106,247,0.3) 0%, transparent 70%);
+    border-radius: 50%;
+  }
+  .product-emoji { font-size: 100px; position: relative; z-index: 1; filter: drop-shadow(0 8px 32px rgba(124,106,247,0.5)); }
+  .urgency-badge {
+    position: absolute;
+    top: 16px; right: 16px;
+    background: var(--danger);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 20px;
+    animation: urgency-pulse 1.5s infinite;
+  }
+  @keyframes urgency-pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .product-info { padding: 24px; }
+  .product-tag {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .product-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    line-height: 1.2;
+  }
+  .product-stars { color: var(--accent2); margin-bottom: 12px; font-size: 13px; }
+  .product-stars span { color: var(--muted); margin-left: 4px; }
+  .product-desc { color: var(--muted); line-height: 1.7; font-size: 14px; margin-bottom: 20px; }
+  .price-row { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+  .price-now { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; color: var(--text); }
+  .price-was { font-size: 18px; color: var(--muted); text-decoration: line-through; }
+  .price-save {
+    font-size: 12px; font-weight: 600; color: var(--success);
+    background: rgba(106,247,184,0.1);
+    border: 1px solid rgba(106,247,184,0.2);
+    padding: 3px 8px; border-radius: 6px;
+  }
+  .stock-warning { font-size: 13px; color: var(--danger); margin-bottom: 20px; display: flex; align-items: center; gap: 6px; }
+  .buy-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent), #9b8bf7);
+    color: #fff; border: none; border-radius: 12px;
+    padding: 16px;
+    font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 700;
+    cursor: pointer; transition: opacity .2s, transform .1s; margin-bottom: 10px;
+  }
+  .buy-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+  .buy-btn:active { transform: translateY(0); }
+  .wishlist-btn {
+    width: 100%; background: transparent; color: var(--muted);
+    border: 1px solid var(--border); border-radius: 12px;
+    padding: 13px; font-family: 'DM Sans', sans-serif; font-size: 14px;
+    cursor: pointer; transition: all .2s;
+  }
+  .wishlist-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .trust-row {
+    display: flex; gap: 16px; margin-top: 16px; padding-top: 16px;
+    border-top: 1px solid var(--border); font-size: 12px; color: var(--muted);
+  }
+  .trust-item { display: flex; align-items: center; gap: 5px; }
+
+  /* ─── SIDEBAR ─── */
+  .sidebar { display: flex; flex-direction: column; gap: 16px; }
+
+  /* ─── MOODCART PANEL ─── */
+  .moodcart-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px; overflow: hidden; transition: border-color .4s;
+  }
+  .moodcart-panel.warning { border-color: var(--danger); }
+  .moodcart-panel.ok { border-color: var(--success); }
+  .panel-header {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .panel-icon { font-size: 20px; }
+  .panel-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 15px; }
+  .panel-body { padding: 20px; }
+
+  /* ─── EMOTION DISPLAY ─── */
+  .emotion-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+  .emotion-item {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 10px; transition: border-color .3s, background .3s;
+  }
+  .emotion-item.active { border-color: var(--accent); background: rgba(124,106,247,0.1); }
+  .emotion-item.danger { border-color: var(--danger); background: rgba(247,106,106,0.1); }
+  .emotion-name { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; margin-bottom: 4px; }
+  .emotion-bar-wrap { background: var(--bg); border-radius: 4px; height: 4px; overflow: hidden; }
+  .emotion-bar { height: 100%; background: var(--accent); border-radius: 4px; transition: width .5s ease; width: 0%; }
+  .emotion-bar.danger { background: var(--danger); }
+  .emotion-pct { font-size: 13px; font-weight: 600; margin-top: 3px; }
+
+  /* ─── INTERVENTION ALERT ─── */
+  .intervention {
+    background: rgba(247,106,106,0.08); border: 1px solid rgba(247,106,106,0.3);
+    border-radius: 10px; padding: 14px; margin-bottom: 12px; display: none;
+  }
+  .intervention.show { display: block; animation: slide-in .3s ease; }
+  @keyframes slide-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+  .intervention-title { font-weight: 600; color: var(--danger); font-size: 13px; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+  .intervention-text { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .intervention-stat { margin-top: 8px; font-size: 12px; color: var(--accent2); font-style: italic; }
+
+  /* ─── OK MESSAGE ─── */
+  .ok-message {
+    background: rgba(106,247,184,0.06); border: 1px solid rgba(106,247,184,0.2);
+    border-radius: 10px; padding: 14px; margin-bottom: 12px; display: none;
+  }
+  .ok-message.show { display: block; animation: slide-in .3s ease; }
+  .ok-message-title { font-weight: 600; color: var(--success); font-size: 13px; margin-bottom: 4px; }
+  .ok-message-text { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+  /* ─── WEBCAM PREVIEW ─── */
+  .webcam-wrap {
+    position: relative; border-radius: 10px; overflow: hidden;
+    background: var(--bg); border: 1px solid var(--border);
+    aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center;
+  }
+  #webcam { width: 100%; height: 100%; object-fit: cover; display: none; transform: scaleX(-1); }
+  #face-canvas {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; transform: scaleX(-1);
+  }
+  .webcam-placeholder {
+    display: flex; flex-direction: column; align-items: center;
+    gap: 8px; color: var(--muted); font-size: 13px; padding: 20px; text-align: center;
+  }
+  .webcam-placeholder .icon { font-size: 32px; }
+
+  /* ─── DEMO CONTROLS ─── */
+  .demo-controls { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+  .demo-title {
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px;
+    letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 12px;
+  }
+  .demo-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .demo-btn {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 8px; padding: 10px 8px;
+    font-family: 'DM Sans', sans-serif; font-size: 13px; cursor: pointer;
+    transition: all .2s; text-align: center;
+  }
+  .demo-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .demo-btn.danger:hover { border-color: var(--danger); color: var(--danger); }
+  .demo-note { font-size: 11px; color: var(--muted); margin-top: 10px; font-style: italic; }
+
+  /* ─── SPENDING HISTORY ─── */
+  .history-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+  .history-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; margin-bottom: 14px; }
+  .history-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+  }
+  .history-item:last-child { border-bottom: none; }
+  .history-mood { font-size: 16px; }
+  .history-name { color: var(--muted); }
+  .history-amount { font-weight: 600; }
+  .history-amount.regret { color: var(--danger); }
+  .history-amount.ok { color: var(--success); }
+
+  /* ─── NOTIFICATION TOAST ─── */
+  .toast {
+    position: fixed; top: 80px; right: 24px;
+    background: var(--surface2); border: 1px solid var(--accent);
+    border-radius: 12px; padding: 14px 18px; max-width: 300px;
+    z-index: 1000; transform: translateX(120%); transition: transform .3s ease;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  }
+  .toast.show { transform: translateX(0); }
+  .toast-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; color: var(--accent); }
+  .toast-body { font-size: 13px; color: var(--muted); }
+
+  /* ─── DARK PATTERNS OVERLAY ─── */
+  .dark-patterns-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.7); z-index: 200; display: none;
+    align-items: center; justify-content: center; backdrop-filter: blur(4px);
+  }
+  .dark-patterns-overlay.show { display: flex; animation: fade-in .2s; }
+  @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+  .dp-modal {
+    background: var(--surface); border: 1px solid var(--danger);
+    border-radius: 20px; padding: 32px; max-width: 420px; width: 90%; text-align: center;
+  }
+  .dp-icon { font-size: 48px; margin-bottom: 16px; }
+  .dp-title { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 800; color: var(--danger); margin-bottom: 12px; }
+  .dp-body { color: var(--muted); line-height: 1.7; margin-bottom: 20px; font-size: 14px; }
+  .dp-patterns { text-align: left; margin-bottom: 20px; }
+  .dp-pattern-item { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+  .dp-pattern-item:last-child { border-bottom: none; }
+  .dp-pattern-label { font-weight: 500; color: var(--text); }
+  .dp-pattern-desc { color: var(--muted); }
+  .dp-actions { display: flex; gap: 10px; }
+  .dp-btn-proceed {
+    flex: 1; background: transparent; border: 1px solid var(--border);
+    color: var(--muted); border-radius: 10px; padding: 12px;
+    font-family: 'DM Sans', sans-serif; cursor: pointer; font-size: 14px;
+  }
+  .dp-btn-save {
+    flex: 2; background: var(--accent); border: none; color: #fff;
+    border-radius: 10px; padding: 12px;
+    font-family: 'Syne', sans-serif; font-weight: 700; cursor: pointer; font-size: 14px;
+  }
+
+  /* ─── SCIENCE BADGES ─── */
+  .science-row {
+    display: flex; flex-wrap: wrap; gap: 8px; padding: 16px 24px;
+    border-top: 1px solid var(--border); background: var(--surface2);
+  }
+  .sci-badge {
+    font-size: 11px; background: rgba(124,106,247,0.1);
+    border: 1px solid rgba(124,106,247,0.2); color: var(--accent);
+    padding: 4px 10px; border-radius: 20px;
+  }
+
+  /* ─── GOOGLE LOGIN OVERLAY ─── */
+  .login-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(12,12,15,0.96); z-index: 500;
+    display: flex; align-items: center; justify-content: center;
+    backdrop-filter: blur(6px);
+  }
+  .login-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 24px; padding: 48px 40px; max-width: 420px; width: 90%;
+    text-align: center; box-shadow: 0 24px 64px rgba(0,0,0,0.6);
+  }
+  .login-logo { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 32px; margin-bottom: 8px; }
+  .login-logo span { color: var(--accent); }
+  .login-tagline { color: var(--muted); font-size: 14px; margin-bottom: 36px; line-height: 1.6; }
+  .google-btn {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    width: 100%; background: #fff; color: #1a1a1a; border: none;
+    border-radius: 12px; padding: 14px 20px;
+    font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 500;
+    cursor: pointer; transition: opacity .2s; margin-bottom: 16px;
+  }
+  .google-btn:hover { opacity: 0.9; }
+  .google-icon { width: 20px; height: 20px; }
+  .login-divider { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; margin: 16px 0; }
+  .login-divider::before, .login-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+  .demo-login-btn {
+    width: 100%; background: transparent; color: var(--muted);
+    border: 1px solid var(--border); border-radius: 12px; padding: 12px;
+    font-family: 'DM Sans', sans-serif; font-size: 14px; cursor: pointer; transition: all .2s;
+  }
+  .demo-login-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .login-terms { font-size: 11px; color: var(--muted); margin-top: 20px; line-height: 1.6; }
+  .login-terms a { color: var(--accent); text-decoration: none; }
+
+  /* ─── PAGE CONTAINER ─── */
+  .page-container {
+    max-width: 1200px; margin: 0 auto; padding: 40px 24px;
+  }
+  .page-title {
+    font-family: 'Syne', sans-serif; font-weight: 800; font-size: 28px;
+    margin-bottom: 8px;
+  }
+  .page-sub { color: var(--muted); font-size: 14px; margin-bottom: 32px; }
+
+  /* ─── TRAIN ASSISTANT PAGE ─── */
+  .train-grid { display: grid; grid-template-columns: 1fr 320px; gap: 24px; }
+  .train-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 28px;
+  }
+  .train-section-title {
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 16px; margin-bottom: 6px;
+  }
+  .train-section-sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; line-height: 1.6; }
+  .emotion-rule {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 18px; margin-bottom: 12px; position: relative;
+  }
+  .emotion-rule-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .emotion-rule-label {
+    display: flex; align-items: center; gap: 8px;
+    font-weight: 600; font-size: 14px;
+  }
+  .emotion-chip {
+    padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.8px;
+  }
+  .chip-danger { background: rgba(247,106,106,0.15); color: var(--danger); border: 1px solid rgba(247,106,106,0.3); }
+  .chip-ok { background: rgba(106,247,184,0.1); color: var(--success); border: 1px solid rgba(106,247,184,0.2); }
+  .chip-warn { background: rgba(247,168,106,0.1); color: var(--accent2); border: 1px solid rgba(247,168,106,0.3); }
+  .rule-textarea {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 13px; resize: none;
+    line-height: 1.6; transition: border-color .2s; min-height: 80px;
+  }
+  .rule-textarea:focus { outline: none; border-color: var(--accent); }
+  .rule-textarea::placeholder { color: var(--muted); }
+  .save-rules-btn {
+    width: 100%; background: linear-gradient(135deg, var(--accent), #9b8bf7);
+    color: #fff; border: none; border-radius: 12px; padding: 14px;
+    font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700;
+    cursor: pointer; transition: opacity .2s; margin-top: 8px;
+  }
+  .save-rules-btn:hover { opacity: 0.9; }
+  .train-tips { display: flex; flex-direction: column; gap: 12px; }
+  .tip-card {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px;
+  }
+  .tip-icon { font-size: 20px; margin-bottom: 6px; }
+  .tip-title { font-weight: 600; font-size: 13px; margin-bottom: 4px; }
+  .tip-text { font-size: 12px; color: var(--muted); line-height: 1.6; }
+  .global-instruction-area {
+    width: 100%; background: var(--bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 14px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 13px; resize: none;
+    min-height: 100px; line-height: 1.6; transition: border-color .2s; margin-bottom: 12px;
+  }
+  .global-instruction-area:focus { outline: none; border-color: var(--accent); }
+  .global-instruction-area::placeholder { color: var(--muted); }
+
+  /* ─── EXTENSIONS PAGE ─── */
+  .ext-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin-bottom: 32px; }
+  .ext-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px; display: flex; align-items: center;
+    gap: 14px; transition: border-color .2s;
+  }
+  .ext-card:hover { border-color: var(--border); }
+  .ext-logo { font-size: 36px; }
+  .ext-info { flex: 1; }
+  .ext-name { font-weight: 600; font-size: 15px; margin-bottom: 3px; }
+  .ext-desc { font-size: 12px; color: var(--muted); }
+  .ext-toggle {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--muted); border-radius: 8px; padding: 6px 14px;
+    font-size: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: all .2s; white-space: nowrap;
+  }
+  .ext-toggle.connected { background: rgba(106,247,184,0.1); border-color: rgba(106,247,184,0.3); color: var(--success); }
+  .unified-cart-section { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+  .unified-cart-header {
+    padding: 20px 24px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .unified-cart-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 17px; }
+  .cart-count-badge {
+    background: var(--accent); color: #fff; font-size: 11px; font-weight: 700;
+    padding: 2px 8px; border-radius: 10px;
+  }
+  .cart-item-row {
+    display: flex; align-items: center; gap: 14px; padding: 16px 24px;
+    border-bottom: 1px solid var(--border); transition: background .15s;
+  }
+  .cart-item-row:hover { background: var(--surface2); }
+  .cart-item-emoji { font-size: 32px; }
+  .cart-item-info { flex: 1; }
+  .cart-item-name { font-weight: 500; font-size: 14px; margin-bottom: 2px; }
+  .cart-item-source { font-size: 11px; color: var(--muted); }
+  .cart-item-price { font-weight: 700; font-family: 'Syne', sans-serif; font-size: 16px; margin-right: 12px; }
+  .analyze-btn {
+    background: rgba(124,106,247,0.12); border: 1px solid rgba(124,106,247,0.3);
+    color: var(--accent); border-radius: 8px; padding: 6px 14px;
+    font-size: 12px; cursor: pointer; font-family: 'DM Sans', sans-serif;
+    transition: all .2s;
+  }
+  .analyze-btn:hover { background: rgba(124,106,247,0.2); }
+  .mood-risk-tag {
+    font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 8px;
+    text-transform: uppercase; letter-spacing: 0.8px;
+  }
+  .risk-safe { background: rgba(106,247,184,0.1); color: var(--success); border: 1px solid rgba(106,247,184,0.2); }
+  .risk-warn { background: rgba(247,106,106,0.1); color: var(--danger); border: 1px solid rgba(247,106,106,0.2); }
+  .cart-footer {
+    padding: 20px 24px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .cart-total { font-family: 'Syne', sans-serif; font-size: 20px; font-weight: 800; }
+  .cart-total span { font-size: 13px; color: var(--muted); font-family: 'DM Sans', sans-serif; font-weight: 400; margin-right: 6px; }
+  .checkout-all-btn {
+    background: linear-gradient(135deg, var(--accent), #9b8bf7); color: #fff;
+    border: none; border-radius: 12px; padding: 12px 28px;
+    font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700;
+    cursor: pointer; transition: opacity .2s;
+  }
+  .checkout-all-btn:hover { opacity: 0.9; }
+
+  /* ─── PRICING PAGE ─── */
+  .pricing-intro { text-align: center; max-width: 560px; margin: 0 auto 40px; }
+  .pricing-intro .page-title { margin-bottom: 10px; }
+  .pricing-intro .page-sub { margin-bottom: 0; }
+  .pricing-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; max-width: 1100px; margin: 0 auto; }
+  .pricing-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px; padding: 28px 22px; position: relative; transition: border-color .2s, transform .2s;
+  }
+  .pricing-card:hover { border-color: var(--accent); transform: translateY(-4px); }
+  .pricing-card.popular {
+    border-color: var(--accent);
+    background: linear-gradient(180deg, rgba(124,106,247,0.08) 0%, var(--surface) 100%);
+  }
+  .popular-badge {
+    position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+    background: var(--accent); color: #fff; font-size: 11px; font-weight: 700;
+    padding: 3px 14px; border-radius: 20px; letter-spacing: 0.8px; white-space: nowrap;
+  }
+  .plan-icon { font-size: 32px; margin-bottom: 14px; }
+  .plan-name { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px; margin-bottom: 4px; }
+  .plan-tagline { font-size: 12px; color: var(--muted); margin-bottom: 20px; line-height: 1.5; }
+  .plan-price {
+    display: flex; align-items: baseline; gap: 3px; margin-bottom: 6px;
+  }
+  .plan-currency { font-size: 16px; font-weight: 700; color: var(--muted); margin-top: 4px; }
+  .plan-amount { font-family: 'Syne', sans-serif; font-size: 36px; font-weight: 800; }
+  .plan-period { font-size: 13px; color: var(--muted); align-self: flex-end; margin-bottom: 4px; }
+  .plan-billing { font-size: 11px; color: var(--muted); margin-bottom: 22px; }
+  .plan-features { list-style: none; margin-bottom: 24px; display: flex; flex-direction: column; gap: 9px; }
+  .plan-feature {
+    display: flex; align-items: flex-start; gap: 8px; font-size: 13px; color: var(--muted);
+  }
+  .plan-feature.included { color: var(--text); }
+  .feat-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+  .plan-cta {
+    width: 100%; border-radius: 12px; padding: 13px;
+    font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: all .2s; border: none;
+  }
+  .cta-free { background: var(--surface2); color: var(--muted); border: 1px solid var(--border) !important; }
+  .cta-free:hover { border-color: var(--accent) !important; color: var(--accent); }
+  .cta-paid { background: linear-gradient(135deg, var(--accent), #9b8bf7); color: #fff; }
+  .cta-paid:hover { opacity: 0.9; }
+  .pricing-note { text-align: center; margin-top: 24px; font-size: 12px; color: var(--muted); }
+  .pricing-note a { color: var(--accent); text-decoration: none; }
+
+  /* ─── PROFILE / ACCOUNT ─── */
+  .profile-grid { display: grid; grid-template-columns: 280px 1fr; gap: 24px; }
+  .profile-nav-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 8px; height: fit-content;
+  }
+  .profile-nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 11px 14px;
+    border-radius: 10px; font-size: 14px; cursor: pointer; color: var(--muted);
+    transition: background .15s, color .15s;
+  }
+  .profile-nav-item:hover, .profile-nav-item.active { background: var(--surface2); color: var(--text); }
+  .profile-content-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 16px; padding: 28px;
+  }
+  .profile-avatar-big {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #9b8bf7);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; font-weight: 700; margin-bottom: 16px;
+  }
+  .input-field {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 14px; color: var(--text);
+    font-family: 'DM Sans', sans-serif; font-size: 14px; margin-bottom: 14px;
+    transition: border-color .2s;
+  }
+  .input-field:focus { outline: none; border-color: var(--accent); }
+  .input-label { font-size: 12px; color: var(--muted); margin-bottom: 6px; display: block; }
+  .save-profile-btn {
+    background: linear-gradient(135deg, var(--accent), #9b8bf7); color: #fff;
+    border: none; border-radius: 10px; padding: 12px 28px;
+    font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700;
+    cursor: pointer; transition: opacity .2s;
+  }
+  .save-profile-btn:hover { opacity: 0.9; }
+  .section-divider { height: 1px; background: var(--border); margin: 24px 0; }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 900px) {
+    .main { grid-template-columns: 1fr; }
+    .train-grid { grid-template-columns: 1fr; }
+    .pricing-grid { grid-template-columns: 1fr 1fr; }
+    .profile-grid { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .header { padding: 14px 16px; }
+    .header-nav { display: none; }
+    .main { padding: 20px 14px; }
+    .pricing-grid { grid-template-columns: 1fr; }
+    .page-container { padding: 24px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════
+     GOOGLE LOGIN OVERLAY
+═══════════════════════════════════════════════════════ -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-card">
+    <div class="login-logo">Mood<span>Cart</span></div>
+    <p class="login-tagline">Your mindful shopping companion.<br>Sign in to personalize your AI protection layer.</p>
+    <button class="google-btn" onclick="handleGoogleLogin()">
+      <svg class="google-icon" viewBox="0 0 24 24">
+        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"/>
+        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+      </svg>
+      Continue with Google
+    </button>
+    <div class="login-divider">or</div>
+    <button class="demo-login-btn" onclick="handleDemoLogin()">Continue with Demo Account</button>
+    <p class="login-terms">By signing in, you agree to our <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>. MoodCart never sells your data.</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     HEADER
+═══════════════════════════════════════════════════════ -->
+<header class="header">
+  <div class="logo">Mood<span>Cart</span></div>
+  <nav class="header-nav">
+    <a onclick="showPage('shop')" id="nav-shop" class="active">🛍️ Shop</a>
+    <a onclick="showPage('train')" id="nav-train">🧠 Train Assistant</a>
+    <a onclick="showPage('extensions')" id="nav-extensions">🔗 Extensions</a>
+    <a onclick="showPage('pricing')" id="nav-pricing">💎 Plans</a>
+  </nav>
+  <div class="header-right">
+    <button class="cart-btn" onclick="showPage('extensions')">🛒 Cart (<span id="cartCount">3</span>)</button>
+    <div class="user-avatar" id="userAvatar" onclick="toggleDropdown()">
+      <span id="avatarInitial">?</span>
+      <div class="user-dropdown" id="userDropdown">
+        <div class="user-info-row">
+          <div class="user-info-name" id="dropdownName">Demo User</div>
+          <div class="user-info-email" id="dropdownEmail">demo@moodcart.app</div>
+          <span class="user-plan-badge" id="dropdownPlan">Free Plan</span>
+        </div>
+        <div class="dropdown-item" onclick="showPage('profile')">👤 My Account</div>
+        <div class="dropdown-item" onclick="showPage('train')">🧠 Train Assistant</div>
+        <div class="dropdown-item" onclick="showPage('pricing')">💎 Upgrade Plan</div>
+        <div class="dropdown-item danger" onclick="handleLogout()">🚪 Sign Out</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- MOOD BAR -->
+<div class="mood-bar">
+  <div class="mood-indicator" id="moodIndicator">
+    <div class="mood-dot" id="moodDot"></div>
+    <span class="mood-label" id="moodLabel">Calm &amp; Rational</span>
+  </div>
+  <span class="mood-sub" id="moodSub">MoodCart AI: Safe to shop</span>
+  <div class="webcam-status">
+    <div class="webcam-status-dot" id="camStatusDot"></div>
+    <span id="camStatusText">Camera off</span>
+    <button id="webcam-toggle">Enable Camera</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE: SHOP
+═══════════════════════════════════════════════════════ -->
+<div class="page active" id="page-shop">
+<main class="main">
+  <!-- PRODUCT -->
+  <div>
+    <div class="product-section">
+      <div class="product-image-area">
+        <div class="urgency-badge">⚡ Flash Sale — 2h 14m left</div>
+        <div class="product-emoji">🎧</div>
+      </div>
+      <div class="product-info">
+        <div class="product-tag">Premium Audio</div>
+        <div class="product-name">NeuraSound Pro X<br>Wireless Headphones</div>
+        <div class="product-stars">★★★★★ <span>4,821 reviews</span></div>
+        <p class="product-desc">Immersive 40-hour battery, adaptive noise cancellation, and studio-grade drivers. Our most popular premium audio product — limited units available at this price.</p>
+        <div class="price-row">
+          <span class="price-now">KSh 24,999</span>
+          <span class="price-was">KSh 45,000</span>
+          <span class="price-save">Save 44%</span>
+        </div>
+        <div class="stock-warning">⚠️ Only 3 left in stock — 18 people viewing now</div>
+        <button class="buy-btn" onclick="handleBuyClick()">Buy Now — Flash Price</button>
+        <button class="wishlist-btn" onclick="saveToWishlist()">♡ Save to Wishlist</button>
+        <div class="trust-row">
+          <div class="trust-item">🔒 Secure checkout</div>
+          <div class="trust-item">🚚 Free next-day delivery</div>
+          <div class="trust-item">↩️ 30-day returns</div>
+        </div>
+      </div>
+      <div class="science-row">
+        <span class="sci-badge">🧠 Scarcity Heuristic</span>
+        <span class="sci-badge">⏱️ Artificial Urgency</span>
+        <span class="sci-badge">💰 Anchoring Bias</span>
+        <span class="sci-badge">👥 Social Proof</span>
+        <span class="sci-badge">😮 Loss Aversion</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <!-- MOODCART AI PANEL -->
+    <div class="moodcart-panel" id="moodPanel">
+      <div class="panel-header">
+        <span class="panel-icon">🧠</span>
+        <span class="panel-title">MoodCart AI</span>
+      </div>
+      <div class="panel-body">
+        <div class="webcam-wrap" style="margin-bottom:14px;">
+          <video id="webcam" autoplay muted playsinline></video>
+          <canvas id="face-canvas"></canvas>
+          <div class="webcam-placeholder" id="camPlaceholder">
+            <div class="icon">📷</div>
+            <div>Enable camera to detect<br>your emotional state</div>
+          </div>
+        </div>
+        <div class="emotion-grid" id="emotionGrid">
+          <div class="emotion-item" id="ei-happy">
+            <div class="emotion-name">Happy</div>
+            <div class="emotion-bar-wrap"><div class="emotion-bar" id="eb-happy"></div></div>
+            <div class="emotion-pct" id="ep-happy">0%</div>
+          </div>
+          <div class="emotion-item" id="ei-sad">
+            <div class="emotion-name">Sad</div>
+            <div class="emotion-bar-wrap"><div class="emotion-bar danger" id="eb-sad"></div></div>
+            <div class="emotion-pct" id="ep-sad">0%</div>
+          </div>
+          <div class="emotion-item" id="ei-angry">
+            <div class="emotion-name">Stressed</div>
+            <div class="emotion-bar-wrap"><div class="emotion-bar danger" id="eb-angry"></div></div>
+            <div class="emotion-pct" id="ep-angry">0%</div>
+          </div>
+          <div class="emotion-item" id="ei-neutral">
+            <div class="emotion-name">Neutral</div>
+            <div class="emotion-bar-wrap"><div class="emotion-bar" id="eb-neutral"></div></div>
+            <div class="emotion-pct" id="ep-neutral">0%</div>
+          </div>
+          <div class="emotion-item" id="ei-surprised">
+            <div class="emotion-name">Surprised</div>
+            <div class="emotion-bar-wrap"><div class="emotion-bar" id="eb-surprised"></div></div>
+            <div class="emotion-pct" id="ep-surprised">0%</div>
+          </div>
+          <div class="emotion-item" id="ei-fearful">
+            <div class="emotion-name">Anxious</div>
+            <div class="emotion-bar-wrap"><div class="emotion-bar danger" id="eb-fearful"></div></div>
+            <div class="emotion-pct" id="ep-fearful">0%</div>
+          </div>
+        </div>
+        <div class="intervention" id="intervention">
+          <div class="intervention-title">⚠️ <span id="interventionTitle">Emotional State Detected</span></div>
+          <div class="intervention-text" id="interventionText">Loading...</div>
+          <div class="intervention-stat" id="interventionStat"></div>
+        </div>
+        <div class="ok-message" id="okMessage">
+          <div class="ok-message-title">✅ Rational State Confirmed</div>
+          <div class="ok-message-text" id="okMessageText">You appear calm and focused.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DEMO CONTROLS -->
+    <div class="demo-controls">
+      <div class="demo-title">🎭 Demo Controls</div>
+      <div class="demo-btns">
+        <button class="demo-btn danger" onclick="simulateEmotion('sad')">😢 Sad State</button>
+        <button class="demo-btn danger" onclick="simulateEmotion('angry')">😤 Stressed</button>
+        <button class="demo-btn danger" onclick="simulateEmotion('fearful')">😰 Anxious</button>
+        <button class="demo-btn" onclick="simulateEmotion('happy')">😊 Happy</button>
+        <button class="demo-btn" onclick="simulateEmotion('neutral')">😐 Neutral</button>
+        <button class="demo-btn" onclick="simulateEmotion('surprised')">😮 FOMO</button>
+      </div>
+      <div class="demo-note">Use these if camera isn't available — simulates what the AI detects in real time</div>
+    </div>
+
+    <!-- SPENDING HISTORY -->
+    <div class="history-panel">
+      <div class="history-title">📊 Your Spending Patterns</div>
+      <div class="history-item">
+        <span class="history-mood">😢</span>
+        <span class="history-name">Running shoes</span>
+        <span class="history-amount regret">KSh 8,500 — regretted</span>
+      </div>
+      <div class="history-item">
+        <span class="history-mood">😐</span>
+        <span class="history-name">Laptop stand</span>
+        <span class="history-amount ok">KSh 2,200 — kept</span>
+      </div>
+      <div class="history-item">
+        <span class="history-mood">😤</span>
+        <span class="history-name">Smartwatch</span>
+        <span class="history-amount regret">KSh 18,000 — regretted</span>
+      </div>
+      <div class="history-item">
+        <span class="history-mood">😊</span>
+        <span class="history-name">Coffee grinder</span>
+        <span class="history-amount ok">KSh 4,800 — loved</span>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE: TRAIN ASSISTANT
+═══════════════════════════════════════════════════════ -->
+<div class="page" id="page-train">
+  <div class="page-container">
+    <div class="page-title">🧠 Train Your Assistant</div>
+    <p class="page-sub">Write custom instructions to control how MoodCart responds when specific emotions are detected. Your assistant learns your preferences and adapts over time.</p>
+
+    <div class="train-grid">
+      <div>
+        <!-- GLOBAL INSTRUCTIONS -->
+        <div class="train-card" style="margin-bottom:20px;">
+          <div class="train-section-title">🌐 Global Instructions</div>
+          <p class="train-section-sub">These instructions apply across all emotional states and override defaults. Use this to set your general philosophy around spending.</p>
+          <textarea class="global-instruction-area" id="globalInstruction" placeholder="e.g. I am saving for a house deposit. Remind me of my goal before any purchase over KSh 5,000. Be firm but not condescending. I respond well to data and statistics rather than emotional appeals..."></textarea>
+          <button class="save-rules-btn" onclick="saveRules()">💾 Save All Instructions</button>
+        </div>
+
+        <!-- PER-EMOTION RULES -->
+        <div class="train-card">
+          <div class="train-section-title">🎯 Emotion-Specific Rules</div>
+          <p class="train-section-sub">Customize exactly what MoodCart says or does when each emotional state is detected.</p>
+
+          <div class="emotion-rule">
+            <div class="emotion-rule-header">
+              <div class="emotion-rule-label">😢 Sad State <span class="emotion-chip chip-danger">High Risk</span></div>
+            </div>
+            <textarea class="rule-textarea" id="rule-sad" placeholder="e.g. When I'm sad, block all purchases above KSh 2,000. Show me my savings goal. Ask me to wait 24 hours and come back. Do not show me luxury items."></textarea>
+          </div>
+
+          <div class="emotion-rule">
+            <div class="emotion-rule-header">
+              <div class="emotion-rule-label">😤 Stressed / Angry <span class="emotion-chip chip-danger">High Risk</span></div>
+            </div>
+            <textarea class="rule-textarea" id="rule-angry" placeholder="e.g. When I'm stressed, remind me that retail therapy is temporary. Suggest I take a 10-minute walk. Only allow wishlisting, no direct checkout."></textarea>
+          </div>
+
+          <div class="emotion-rule">
+            <div class="emotion-rule-header">
+              <div class="emotion-rule-label">😰 Anxious / FOMO <span class="emotion-chip chip-danger">High Risk</span></div>
+            </div>
+            <textarea class="rule-textarea" id="rule-fearful" placeholder="e.g. When I'm anxious, debunk any scarcity claims. Show me the price history of the item. Tell me the deal will likely come back."></textarea>
+          </div>
+
+          <div class="emotion-rule">
+            <div class="emotion-rule-header">
+              <div class="emotion-rule-label">😮 FOMO / Surprised <span class="emotion-chip chip-warn">Medium Risk</span></div>
+            </div>
+            <textarea class="rule-textarea" id="rule-surprised" placeholder="e.g. When I look surprised, pause and ask me to read the product description fully. Show me 3 alternatives before I commit."></textarea>
+          </div>
+
+          <div class="emotion-rule">
+            <div class="emotion-rule-header">
+              <div class="emotion-rule-label">😊 Happy <span class="emotion-chip chip-ok">Low Risk</span></div>
+            </div>
+            <textarea class="rule-textarea" id="rule-happy" placeholder="e.g. When I'm happy, allow purchases freely but still show me if the item was cheaper elsewhere. Keep reminders light and friendly."></textarea>
+          </div>
+
+          <div class="emotion-rule">
+            <div class="emotion-rule-header">
+              <div class="emotion-rule-label">😐 Neutral / Calm <span class="emotion-chip chip-ok">Safe</span></div>
+            </div>
+            <textarea class="rule-textarea" id="rule-neutral" placeholder="e.g. When I'm in a neutral state, trust my judgment. Just confirm if the item fits my budget and move on."></textarea>
+          </div>
+
+          <button class="save-rules-btn" onclick="saveRules()" style="margin-top:16px;">💾 Save All Instructions</button>
+        </div>
+      </div>
+
+      <!-- TIPS SIDEBAR -->
+      <div class="train-tips">
+        <div class="tip-card">
+          <div class="tip-icon">💡</div>
+          <div class="tip-title">Be Specific</div>
+          <div class="tip-text">The more precise your instructions, the better MoodCart can protect you. Mention specific amounts, categories, or time delays.</div>
+        </div>
+        <div class="tip-card">
+          <div class="tip-icon">🎯</div>
+          <div class="tip-title">Set Spending Goals</div>
+          <div class="tip-text">Tell your assistant what you're saving for. It will use this as an anchor when you're tempted to overspend.</div>
+        </div>
+        <div class="tip-card">
+          <div class="tip-icon">⏱️</div>
+          <div class="tip-title">Use Cool-Down Rules</div>
+          <div class="tip-text">A "wait 24 hours" rule for emotional purchases is one of the most effective financial habits. Let the AI enforce it for you.</div>
+        </div>
+        <div class="tip-card">
+          <div class="tip-icon">🔒</div>
+          <div class="tip-title">Your Instructions Stay Private</div>
+          <div class="tip-text">Your custom rules are encrypted and stored only in your account. MoodCart never uses them for advertising.</div>
+        </div>
+        <div class="tip-card">
+          <div class="tip-icon">📊</div>
+          <div class="tip-title">Tone Matters</div>
+          <div class="tip-text">Tell the AI whether you prefer firm, gentle, data-driven, or motivational feedback. It adapts to your communication style.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE: EXTENSIONS & UNIFIED CART
+═══════════════════════════════════════════════════════ -->
+<div class="page" id="page-extensions">
+  <div class="page-container">
+    <div class="page-title">🔗 Connected Apps</div>
+    <p class="page-sub">Connect your shopping apps to bring all your carts into one place. Every item gets analyzed by MoodCart AI before you checkout.</p>
+
+    <div class="ext-grid">
+      <div class="ext-card">
+        <div class="ext-logo">🟠</div>
+        <div class="ext-info">
+          <div class="ext-name">Jumia</div>
+          <div class="ext-desc">East Africa's largest marketplace</div>
+        </div>
+        <button class="ext-toggle connected" onclick="toggleExt(this)">✓ Connected</button>
+      </div>
+      <div class="ext-card">
+        <div class="ext-logo">🔵</div>
+        <div class="ext-info">
+          <div class="ext-name">Amazon</div>
+          <div class="ext-desc">Global e-commerce giant</div>
+        </div>
+        <button class="ext-toggle connected" onclick="toggleExt(this)">✓ Connected</button>
+      </div>
+      <div class="ext-card">
+        <div class="ext-logo">🩷</div>
+        <div class="ext-info">
+          <div class="ext-name">Shein</div>
+          <div class="ext-desc">Fast fashion & lifestyle</div>
+        </div>
+        <button class="ext-toggle" onclick="toggleExt(this)">+ Connect</button>
+      </div>
+      <div class="ext-card">
+        <div class="ext-logo">🟡</div>
+        <div class="ext-info">
+          <div class="ext-name">Kilimall</div>
+          <div class="ext-desc">Kenyan online marketplace</div>
+        </div>
+        <button class="ext-toggle connected" onclick="toggleExt(this)">✓ Connected</button>
+      </div>
+      <div class="ext-card">
+        <div class="ext-logo">🟤</div>
+        <div class="ext-info">
+          <div class="ext-name">AliExpress</div>
+          <div class="ext-desc">Affordable global shipping</div>
+        </div>
+        <button class="ext-toggle" onclick="toggleExt(this)">+ Connect</button>
+      </div>
+      <div class="ext-card">
+        <div class="ext-logo">🔴</div>
+        <div class="ext-info">
+          <div class="ext-name">eBay</div>
+          <div class="ext-desc">Auction & direct shopping</div>
+        </div>
+        <button class="ext-toggle" onclick="toggleExt(this)">+ Connect</button>
+      </div>
+      <div class="ext-card">
+        <div class="ext-logo">⚫</div>
+        <div class="ext-info">
+          <div class="ext-name">Jiji</div>
+          <div class="ext-desc">Kenya's classified marketplace</div>
+        </div>
+        <button class="ext-toggle" onclick="toggleExt(this)">+ Connect</button>
+      </div>
+      <div class="ext-card">
+        <div class="ext-logo">🟢</div>
+        <div class="ext-info">
+          <div class="ext-name">Temu</div>
+          <div class="ext-desc">Budget-friendly global goods</div>
+        </div>
+        <button class="ext-toggle" onclick="toggleExt(this)">+ Connect</button>
+      </div>
+    </div>
+
+    <!-- UNIFIED CART -->
+    <div class="unified-cart-section">
+      <div class="unified-cart-header">
+        <div>
+          <div class="unified-cart-title">🛒 Your Unified MoodCart</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:3px;">Items from all connected apps — analyzed before checkout</div>
+        </div>
+        <span class="cart-count-badge">3 items</span>
+      </div>
+
+      <div class="cart-item-row">
+        <div class="cart-item-emoji">🎧</div>
+        <div class="cart-item-info">
+          <div class="cart-item-name">NeuraSound Pro X Headphones</div>
+          <div class="cart-item-source">via MoodCart Shop · Added while: 😤 Stressed</div>
+        </div>
+        <div class="cart-item-price">KSh 24,999</div>
+        <span class="mood-risk-tag risk-warn">⚠ Review</span>
+        <button class="analyze-btn" onclick="showToast('🧠 Analyzing...', 'This was added during a stressed state. Consider waiting 24h.')">Analyze</button>
+      </div>
+
+      <div class="cart-item-row">
+        <div class="cart-item-emoji">👟</div>
+        <div class="cart-item-info">
+          <div class="cart-item-name">Nike Air Max 270 — White/Black</div>
+          <div class="cart-item-source">via Jumia · Added while: 😊 Happy</div>
+        </div>
+        <div class="cart-item-price">KSh 12,500</div>
+        <span class="mood-risk-tag risk-safe">✓ Safe</span>
+        <button class="analyze-btn" onclick="showToast('✅ Looks Good', 'Added during a positive emotional state. Rational decision detected.')">Analyze</button>
+      </div>
+
+      <div class="cart-item-row">
+        <div class="cart-item-emoji">💻</div>
+        <div class="cart-item-info">
+          <div class="cart-item-name">Laptop Cooling Pad — Pro Series</div>
+          <div class="cart-item-source">via Kilimall · Added while: 😐 Neutral</div>
+        </div>
+        <div class="cart-item-price">KSh 3,200</div>
+        <span class="mood-risk-tag risk-safe">✓ Safe</span>
+        <button class="analyze-btn" onclick="showToast('✅ Rational Purchase', 'Low risk item added in a neutral state.')">Analyze</button>
+      </div>
+
+      <div class="cart-footer">
+        <div class="cart-total"><span>Total</span> KSh 40,699</div>
+        <button class="checkout-all-btn" onclick="handleBuyClick()">Proceed to Checkout →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE: PRICING
+═══════════════════════════════════════════════════════ -->
+<div class="page" id="page-pricing">
+  <div class="page-container">
+    <div class="pricing-intro">
+      <div class="page-title">💎 MoodCart Plans</div>
+      <p class="page-sub">Protect your wallet at every level. Start free, upgrade when you're ready. All plans include real-time emotion detection.</p>
+    </div>
+
+    <div class="pricing-grid">
+
+      <!-- FREE -->
+      <div class="pricing-card">
+        <div class="plan-icon">🌱</div>
+        <div class="plan-name">Free</div>
+        <div class="plan-tagline">For casual shoppers starting their mindful journey.</div>
+        <div class="plan-price">
+          <span class="plan-currency">KSh</span>
+          <span class="plan-amount">0</span>
+          <span class="plan-period">/mo</span>
+        </div>
+        <div class="plan-billing">Always free — no card required</div>
+        <ul class="plan-features">
+          <li class="plan-feature included"><span class="feat-icon">✅</span> Real-time emotion detection</li>
+          <li class="plan-feature included"><span class="feat-icon">✅</span> Basic intervention alerts</li>
+          <li class="plan-feature included"><span class="feat-icon">✅</span> Wishlist (up to 10 items)</li>
+          <li class="plan-feature included"><span class="feat-icon">✅</span> 1 connected shopping app</li>
+          <li class="plan-feature included"><span class="feat-icon">✅</span> 7-day spending history</li>
+          <li class="plan-feature"><span class="feat-icon">🔒</span> Train Assistant</li>
+          <li class="plan-feature"><span class="feat-icon">🔒</span> Unified Cart</li>
+          <li class="plan-feature"><span class="feat-icon">🔒</span> Spending analytics</li>
+        </ul>
+        <button class="plan-cta cta-free" onclick="selectPlan('Free')">Current Plan</button>
+      </div>
+
+      <!-- BRONZE -->
+      <div class="pricing-card">
+        <div class="plan-icon">🥉</div>
+        <div class="plan-name">Bronze</div>
+        <div class="plan-tagline">For shoppers who want a smarter safety net.</div>
+        <div class="plan-price">
+          <span class="plan-currency">KSh</span>
+          <span class="plan-amount">249</span>
+          <span class="plan-period">/mo</span>
+        </div>
+        <div class="plan-billing">Billed monthly · KSh 2,399.99/year</div>
+        <ul class="plan-features">
+          <li class="plan-feature included"><span class="feat-icon">✅</span> Everything in Free</li>
+          <li class="plan-feature included"><span class="feat-icon">✅</span> Train Assistant (basic rules)</li>
+          <li class="plan-feature included"><span class="feat-icon">✅</span> 3 connected shopping apps</li>
+          <li class="plan-feature included"><span class="feat-icon">✅</span> Unified Cart</li>
+          <li class="plan-feature included"><span class="feat-icon">✅</span> 30-day spending history</li>
+          <li class="plan-feature included"><span class="feat-icon">✅</span> Unlimited wishlist</li>
+          <li class="plan-feature"><span class="feat-icon">🔒</span> Advanced analytics</li>
+          <li class="plan-feature"><span class="feat-icon">🔒</span> Budget goals & alerts</li>
+        </ul>
+        <button class="plan-cta cta-paid" onclick="selectPlan('Bronze')">Get Bronze</button>
+      </div>
+
+      <!-- SILVER -->
+      <div class="pricing-card popular">
+        <div class="popular-badge">⭐ MOST POPULAR</div>
+        <div class="plan-icon">🥈</div>
+        <div class="plan-name">Silver</div>
+        <div class="plan-tagline">For serious savers who shop frequently.</div>
+        <div class="plan-price">
+          <span class="plan-currency">KSh</span>
+          <span class="plan-amount">499</span>
+          <span class="plan-period">/mo</span>
+        </div>
+        <div class="plan-billing">Billed monthly · KSh 4,799.99/year</div>
+        <ul class="plan-features">
+          <li class="plan-feature included"><span class="feat-icon">✅</span> Everything in Bronze</li>
+          <li class="plan-feature included"><span class="feat-icon">✅</span> Full Train Assistant (all emotions)</li>
+          <li class="plan-feature included"><span class="feat-icon">✅</span> Up to 8 connected apps</li>
+          <li class="plan-feature included"><span class="feat-icon">✅</span> Advanced spending analytics</li>
+          <li class="plan-feature included"><span class="feat-icon">✅</span> Monthly mood-spend report</li>
+          <li class="plan-feature included"><span class="feat-icon">✅</span> Budget goals & smart alerts</li>
+          <li class="plan-feature included"><span class="feat-icon">✅</span> Price history tracking</li>
+          <li class="plan-feature"><span class="feat-icon">🔒</span> AI financial coaching</li>
+        </ul>
+        <button class="plan-cta cta-paid" onclick="selectPlan('Silver')">Get Silver</button>
+      </div>
+
+      <!-- GOLD -->
+      <div class="pricing-card">
+        <div class="plan-icon">🥇</div>
+        <div class="plan-name">Gold</div>
+        <div class="plan-tagline">Full protection. No limits. Your AI money guardian.</div>
+        <div class="plan-price">
+          <span class="plan-currency">KSh</span>
+          <span class="plan-amount">899</span>
+          <span class="plan-period">/mo</span>
+        </div>
+        <div class="plan-billing">Billed monthly · KSh 8,639.99/year</div>
+        <ul class="plan-features">
+          <li class="plan-feature included"><span class="feat-icon">✅</span> Everything in Silver</li>
+          <li class="plan-feature included"><span class="feat-icon">✅</span> Unlimited connected apps</li>
+          <li class="plan-feature included"><span class="feat-icon">✅</span> AI financial coaching</li>
+          <li class="plan-feature included"><span class="feat-icon">✅</span> Global instruction memory</li>
+          <li class="plan-feature included"><span class="feat-icon">✅</span> Family account (up to 4 users)</li>
+          <li class="plan-feature included"><span class="feat-icon">✅</span> Priority cart checkout analysis</li>
+          <li class="plan-feature included"><span class="feat-icon">✅</span> Yearly deep-spend audit</li>
+          <li class="plan-feature included"><span class="feat-icon">✅</span> Early access to new features</li>
+        </ul>
+        <button class="plan-cta cta-paid" onclick="selectPlan('Gold')">Get Gold</button>
+      </div>
+    </div>
+
+    <p class="pricing-note">All prices in Kenyan Shillings. Cancel anytime. · <a href="#">See full feature comparison</a> · <a href="#">Student discount available</a></p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE: PROFILE / ACCOUNT
+═══════════════════════════════════════════════════════ -->
+<div class="page" id="page-profile">
+  <div class="page-container">
+    <div class="page-title">👤 My Account</div>
+    <p class="page-sub">Manage your profile, subscription, and preferences.</p>
+
+    <div class="profile-grid">
+      <div class="profile-nav-card">
+        <div class="profile-nav-item active" onclick="switchProfileTab(this, 'tab-profile')">👤 Profile</div>
+        <div class="profile-nav-item" onclick="switchProfileTab(this, 'tab-subscription')">💎 Subscription</div>
+        <div class="profile-nav-item" onclick="switchProfileTab(this, 'tab-privacy')">🔒 Privacy & Data</div>
+        <div class="profile-nav-item danger" onclick="handleLogout()" style="margin-top:8px;">🚪 Sign Out</div>
+      </div>
+
+      <div class="profile-content-card">
+        <!-- PROFILE TAB -->
+        <div id="tab-profile">
+          <div class="profile-avatar-big" id="profileAvatarBig">?</div>
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:18px;margin-bottom:20px;" id="profileName">Demo User</div>
+          <label class="input-label">Display Name</label>
+          <input class="input-field" type="text" id="profileNameInput" placeholder="Your name" />
+          <label class="input-label">Email Address</label>
+          <input class="input-field" type="email" id="profileEmailInput" placeholder="your@email.com" />
+          <button class="save-profile-btn" onclick="saveProfile()">Save Changes</button>
+          <div class="section-divider"></div>
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:15px;margin-bottom:14px;">Preferences</div>
+          <div style="display:flex;flex-direction:column;gap:12px;font-size:13px;">
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;"><input type="checkbox" checked> Receive monthly mood-spend reports by email</label>
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;"><input type="checkbox" checked> Show science badges on product pages</label>
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;"><input type="checkbox"> Enable stricter mode during late-night shopping (after 10 PM)</label>
+            <label style="display:flex;align-items:center;gap:10px;cursor:pointer;"><input type="checkbox" checked> Block checkout when 2+ risk emotions detected simultaneously</label>
+          </div>
+        </div>
+
+        <!-- SUBSCRIPTION TAB -->
+        <div id="tab-subscription" style="display:none;">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:17px;margin-bottom:6px;">Current Plan: <span style="color:var(--accent)" id="currentPlanDisplay">Free</span></div>
+          <p style="color:var(--muted);font-size:13px;margin-bottom:24px;">Upgrade anytime to unlock more protections and features.</p>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div style="font-weight:600;font-size:14px;">🥉 Bronze — KSh 249.99/mo</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">3 apps · Train Assistant · Unified Cart</div>
+              </div>
+              <button class="plan-cta cta-paid" style="padding:8px 18px;font-size:13px;" onclick="selectPlan('Bronze')">Upgrade</button>
+            </div>
+            <div style="background:rgba(124,106,247,0.06);border:1px solid rgba(124,106,247,0.3);border-radius:12px;padding:16px;display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div style="font-weight:600;font-size:14px;">🥈 Silver — KSh 499.99/mo ⭐ Popular</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">8 apps · Full Train · Analytics · Price history</div>
+              </div>
+              <button class="plan-cta cta-paid" style="padding:8px 18px;font-size:13px;" onclick="selectPlan('Silver')">Upgrade</button>
+            </div>
+            <div style="background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:16px;display:flex;justify-content:space-between;align-items:center;">
+              <div>
+                <div style="font-weight:600;font-size:14px;">🥇 Gold — KSh 899.99/mo</div>
+                <div style="font-size:12px;color:var(--muted);margin-top:2px;">Unlimited apps · AI coaching · Family plan</div>
+              </div>
+              <button class="plan-cta cta-paid" style="padding:8px 18px;font-size:13px;" onclick="selectPlan('Gold')">Upgrade</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- PRIVACY TAB -->
+        <div id="tab-privacy" style="display:none;">
+          <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:17px;margin-bottom:6px;">Your Data, Your Control</div>
+          <p style="color:var(--muted);font-size:13px;margin-bottom:24px;line-height:1.7;">MoodCart stores your emotion data locally and never sells it to advertisers. You own your data and can delete it at any time.</p>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <button style="background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:13px;cursor:pointer;font-size:14px;text-align:left;font-family:'DM Sans',sans-serif;" onclick="showToast('📦 Export Started','Your data will be ready in a few minutes.')">📦 Export My Data (JSON)</button>
+            <button style="background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:13px;cursor:pointer;font-size:14px;text-align:left;font-family:'DM Sans',sans-serif;" onclick="showToast('🧹 Cleared','Your emotion history has been cleared.')">🧹 Clear Emotion History</button>
+            <button style="background:rgba(247,106,106,0.08);border:1px solid rgba(247,106,106,0.3);color:var(--danger);border-radius:10px;padding:13px;cursor:pointer;font-size:14px;text-align:left;font-family:'DM Sans',sans-serif;" onclick="showToast('⚠️ Confirm','To fully delete your account, email us at privacy@moodcart.app')">🗑️ Delete My Account</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DARK PATTERNS MODAL -->
+<div class="dark-patterns-overlay" id="dpOverlay">
+  <div class="dp-modal">
+    <div class="dp-icon">🛑</div>
+    <div class="dp-title">MoodCart is protecting you</div>
+    <div class="dp-body">Your emotional state suggests you may be shopping impulsively. We detected the following manipulation tactics on this page:</div>
+    <div class="dp-patterns">
+      <div class="dp-pattern-item">
+        <span>⏱️</span>
+        <div><div class="dp-pattern-label">Artificial Urgency</div><div class="dp-pattern-desc">"Only 2h left" — creates pressure to decide fast</div></div>
+      </div>
+      <div class="dp-pattern-item">
+        <span>📦</span>
+        <div><div class="dp-pattern-label">False Scarcity</div><div class="dp-pattern-desc">"Only 3 left" — exploits loss aversion</div></div>
+      </div>
+      <div class="dp-pattern-item">
+        <span>💰</span>
+        <div><div class="dp-pattern-label">Price Anchoring</div><div class="dp-pattern-desc">KSh 45,000 crossed out makes KSh 24,999 feel like a steal</div></div>
+      </div>
+    </div>
+    <div class="dp-actions">
+      <button class="dp-btn-proceed" onclick="closeDpModal()">Proceed anyway</button>
+      <button class="dp-btn-save" onclick="saveToWishlist(); closeDpModal()">💾 Save for later</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <div class="toast-title" id="toastTitle">Saved!</div>
+  <div class="toast-body" id="toastBody">Added to your calm-state wishlist.</div>
+</div>
+
+<script>
+// ─── USER STATE ───
+let currentUser = null;
+let currentEmotion = 'neutral';
+let cameraActive = false;
+let faceApiLoaded = false;
+let detectionInterval = null;
+
+const INTERVENTIONS = {
+  sad: {
+    title: '😢 Sadness Detected',
+    text: "You appear sad. Research shows sadness increases impulsive purchasing — shoppers spend up to 300% more when emotionally distressed, often regretting it later.",
+    stat: '📊 Cryder et al. (2008) — "Misery is not miserly" — sad consumers overspend significantly.',
+    moodLabel: 'Sad', moodColor: 'var(--danger)',
+    barAmounts: { happy:5, sad:72, angry:8, neutral:10, surprised:3, fearful:12 }
+  },
+  angry: {
+    title: '😤 Stress / Anger Detected',
+    text: "High stress impairs your prefrontal cortex — the rational decision-making region. You're more likely to favour immediate gratification over long-term value.",
+    stat: '📊 Lerner et al. (2004) — Anger triggers risk-taking and impulsive financial decisions.',
+    moodLabel: 'Stressed', moodColor: 'var(--danger)',
+    barAmounts: { happy:4, sad:10, angry:75, neutral:6, surprised:3, fearful:14 }
+  },
+  fearful: {
+    title: '😰 Anxiety / FOMO Detected',
+    text: "You appear anxious. Fear of Missing Out (FOMO) is one of the most exploited emotions in e-commerce. Urgency timers and scarcity warnings are designed for this state.",
+    stat: '📊 Przybylski et al. (2013) — FOMO is directly linked to compulsive buying behaviour.',
+    moodLabel: 'Anxious', moodColor: 'var(--danger)',
+    barAmounts: { happy:5, sad:8, angry:6, neutral:5, surprised:20, fearful:78 }
+  },
+  surprised: {
+    title: '😮 FOMO Response Detected',
+    text: "Surprise activates your brain's reward circuits. Flash sales and countdown timers are specifically designed to trigger this state and bypass rational thought.",
+    stat: '📊 Ariely (2008) — Predictably Irrational — surprise dramatically reduces price sensitivity.',
+    moodLabel: 'FOMO State', moodColor: '#f7a86a',
+    barAmounts: { happy:10, sad:5, angry:5, neutral:8, surprised:80, fearful:15 }
+  },
+  happy: {
+    title: null, moodLabel: 'Happy & Calm', moodColor: 'var(--success)',
+    barAmounts: { happy:78, sad:3, angry:2, neutral:15, surprised:8, fearful:2 }
+  },
+  neutral: {
+    title: null, moodLabel: 'Neutral / Rational', moodColor: 'var(--success)',
+    barAmounts: { happy:15, sad:5, angry:5, neutral:72, surprised:4, fearful:3 }
+  }
+};
+
+// ─── LOGIN ───
+function handleGoogleLogin() {
+  // Simulated Google OAuth flow
+  const fakeUser = {
+    name: 'Alex Kamau',
+    email: 'alex.kamau@gmail.com',
+    avatar: 'AK',
+    plan: 'Free'
+  };
+  loginUser(fakeUser);
+}
+
+function handleDemoLogin() {
+  const demoUser = {
+    name: 'Demo User',
+    email: 'demo@moodcart.app',
+    avatar: 'DU',
+    plan: 'Free'
+  };
+  loginUser(demoUser);
+}
+
+function loginUser(user) {
+  currentUser = user;
+  document.getElementById('loginOverlay').style.display = 'none';
+  document.getElementById('avatarInitial').textContent = user.avatar.charAt(0);
+  document.getElementById('dropdownName').textContent = user.name;
+  document.getElementById('dropdownEmail').textContent = user.email;
+  document.getElementById('dropdownPlan').textContent = user.plan + ' Plan';
+  document.getElementById('profileName').textContent = user.name;
+  document.getElementById('profileAvatarBig').textContent = user.avatar.charAt(0);
+  document.getElementById('profileNameInput').value = user.name;
+  document.getElementById('profileEmailInput').value = user.email;
+  document.getElementById('currentPlanDisplay').textContent = user.plan;
+  simulateEmotion('neutral');
+  showToast('👋 Welcome back, ' + user.name.split(' ')[0] + '!', 'MoodCart AI is now watching over your shopping.');
+}
+
+function handleLogout() {
+  currentUser = null;
+  document.getElementById('loginOverlay').style.display = 'flex';
+  document.getElementById('userDropdown').classList.remove('open');
+}
+
+function toggleDropdown() {
+  document.getElementById('userDropdown').classList.toggle('open');
+}
+
+document.addEventListener('click', function(e) {
+  const avatar = document.getElementById('userAvatar');
+  if (!avatar.contains(e.target)) {
+    document.getElementById('userDropdown').classList.remove('open');
+  }
+});
+
+// ─── PAGE NAVIGATION ───
+function showPage(pageId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.header-nav a').forEach(a => a.classList.remove('active'));
+  document.getElementById('page-' + pageId).classList.add('active');
+  const navEl = document.getElementById('nav-' + pageId);
+  if (navEl) navEl.classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+// ─── PROFILE TABS ───
+function switchProfileTab(el, tabId) {
+  document.querySelectorAll('.profile-nav-item').forEach(i => i.classList.remove('active'));
+  el.classList.add('active');
+  ['tab-profile', 'tab-subscription', 'tab-privacy'].forEach(t => {
+    const el = document.getElementById(t);
+    if (el) el.style.display = 'none';
+  });
+  document.getElementById(tabId).style.display = 'block';
+}
+
+function saveProfile() {
+  const name = document.getElementById('profileNameInput').value || 'User';
+  currentUser.name = name;
+  document.getElementById('profileName').textContent = name;
+  document.getElementById('dropdownName').textContent = name;
+  document.getElementById('avatarInitial').textContent = name.charAt(0);
+  document.getElementById('profileAvatarBig').textContent = name.charAt(0);
+  showToast('✅ Profile Updated', 'Your changes have been saved.');
+}
+
+// ─── PLAN SELECTION ───
+function selectPlan(plan) {
+  if (!currentUser) return;
+  currentUser.plan = plan;
+  document.getElementById('dropdownPlan').textContent = plan + ' Plan';
+  document.getElementById('currentPlanDisplay').textContent = plan;
+  showToast('🎉 Plan Upgraded!', 'Welcome to ' + plan + ' — your new features are active.');
+}
+
+// ─── EXTENSIONS ───
+function toggleExt(btn) {
+  if (btn.classList.contains('connected')) {
+    btn.classList.remove('connected');
+    btn.textContent = '+ Connect';
+    showToast('🔌 Disconnected', 'App removed from your MoodCart.');
+  } else {
+    btn.classList.add('connected');
+    btn.textContent = '✓ Connected';
+    showToast('🔗 Connected!', 'Items from this app will now appear in your Unified Cart.');
+  }
+}
+
+// ─── TRAIN ASSISTANT ───
+function saveRules() {
+  showToast('🧠 Instructions Saved', 'Your assistant has been updated and will apply your rules immediately.');
+}
+
+// ─── SIMULATE EMOTION ───
+function simulateEmotion(emotion) {
+  currentEmotion = emotion;
+  applyEmotionState(emotion, INTERVENTIONS[emotion].barAmounts);
+}
+
+function applyEmotionState(emotion, bars) {
+  const cfg = INTERVENTIONS[emotion];
+  const label = document.getElementById('moodLabel');
+  const dot = document.getElementById('moodDot');
+  const sub = document.getElementById('moodSub');
+  const panel = document.getElementById('moodPanel');
+  const indicator = document.getElementById('moodIndicator');
+
+  label.textContent = cfg.moodLabel;
+  const isDangerous = ['sad','angry','fearful','surprised'].includes(emotion);
+
+  if (isDangerous) {
+    dot.style.background = 'var(--danger)';
+    sub.textContent = '⚠️ MoodCart AI: Risky emotional state for shopping';
+    panel.className = 'moodcart-panel warning';
+    indicator.style.borderColor = 'var(--danger)';
+  } else {
+    dot.style.background = 'var(--success)';
+    sub.textContent = '✅ MoodCart AI: Safe to shop';
+    panel.className = 'moodcart-panel ok';
+    indicator.style.borderColor = 'var(--success)';
+  }
+
+  Object.keys(bars).forEach(e => {
+    const pct = bars[e];
+    const bar = document.getElementById('eb-' + e);
+    const pctEl = document.getElementById('ep-' + e);
+    const item = document.getElementById('ei-' + e);
+    if (bar) {
+      bar.style.width = pct + '%';
+      pctEl.textContent = pct + '%';
+      const isNeg = ['sad','angry','fearful'].includes(e);
+      item.className = 'emotion-item' + (pct > 40 ? (isNeg ? ' danger' : ' active') : '');
+    }
+  });
+
+  const intervention = document.getElementById('intervention');
+  const okMsg = document.getElementById('okMessage');
+
+  if (isDangerous && cfg.title) {
+    document.getElementById('interventionTitle').textContent = cfg.title;
+    document.getElementById('interventionText').textContent = cfg.text;
+    document.getElementById('interventionStat').textContent = cfg.stat;
+    intervention.className = 'intervention show';
+    okMsg.className = 'ok-message';
+  } else {
+    intervention.className = 'intervention';
+    okMsg.className = 'ok-message show';
+    document.getElementById('okMessageText').textContent = emotion === 'happy'
+      ? 'You seem happy and engaged. This purchase aligns with a positive mindset — proceed confidently if it fits your budget.'
+      : 'Your state is calm and rational — a great time to make considered decisions.';
+  }
+}
+
+// ─── BUY CLICK ───
+function handleBuyClick() {
+  const isDangerous = ['sad','angry','fearful','surprised'].includes(currentEmotion);
+  if (isDangerous) {
+    document.getElementById('dpOverlay').className = 'dark-patterns-overlay show';
+  } else {
+    showToast('✅ Order Placed!', 'Great decision! You were in a calm, rational state.');
+  }
+}
+
+function closeDpModal() {
+  document.getElementById('dpOverlay').className = 'dark-patterns-overlay';
+}
+
+// ─── WISHLIST ───
+function saveToWishlist() {
+  showToast('💾 Saved to Wishlist', "We'll remind you when you're in a calm state.");
+}
+
+// ─── TOAST ───
+function showToast(title, body) {
+  const t = document.getElementById('toast');
+  document.getElementById('toastTitle').textContent = title;
+  document.getElementById('toastBody').textContent = body;
+  t.className = 'toast show';
+  setTimeout(() => { t.className = 'toast'; }, 3500);
+}
+
+// ─── WEBCAM & FACE-API ───
+document.getElementById('webcam-toggle').addEventListener('click', async () => {
+  if (!cameraActive) { await startCamera(); } else { stopCamera(); }
+});
+
+async function startCamera() {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+    const video = document.getElementById('webcam');
+    video.srcObject = stream;
+    video.style.display = 'block';
+    document.getElementById('camPlaceholder').style.display = 'none';
+    cameraActive = true;
+    document.getElementById('webcam-toggle').textContent = 'Disable Camera';
+    document.getElementById('camStatusDot').className = 'webcam-status-dot active';
+    document.getElementById('camStatusText').textContent = 'Camera active';
+    loadFaceApi();
+  } catch(e) {
+    showToast('📷 Camera not available', 'Use the demo buttons below to simulate emotions.');
+  }
+}
+
+function stopCamera() {
+  const video = document.getElementById('webcam');
+  if (video.srcObject) { video.srcObject.getTracks().forEach(t => t.stop()); video.srcObject = null; }
+  video.style.display = 'none';
+  document.getElementById('camPlaceholder').style.display = 'flex';
+  cameraActive = false;
+  document.getElementById('webcam-toggle').textContent = 'Enable Camera';
+  document.getElementById('camStatusDot').className = 'webcam-status-dot';
+  document.getElementById('camStatusText').textContent = 'Camera off';
+  if (detectionInterval) clearInterval(detectionInterval);
+}
+
+async function loadFaceApi() {
+  if (faceApiLoaded) { startDetection(); return; }
+  try {
+    const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model';
+    await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+    await faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL);
+    faceApiLoaded = true;
+    startDetection();
+  } catch(e) {
+    showToast('🧠 Models loading...', 'Use demo buttons as fallback.');
+  }
+}
+
+function startDetection() {
+  const video = document.getElementById('webcam');
+  const canvas = document.getElementById('face-canvas');
+  detectionInterval = setInterval(async () => {
+    if (!cameraActive) return;
+    try {
+      const detections = await faceapi.detectAllFaces(video, new faceapi.TinyFaceDetectorOptions()).withFaceExpressions();
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      if (detections.length > 0) {
+        const expr = detections[0].expressions;
+        const bars = {
+          happy: Math.round(expr.happy * 100), sad: Math.round(expr.sad * 100),
+          angry: Math.round(expr.angry * 100), neutral: Math.round(expr.neutral * 100),
+          surprised: Math.round(expr.surprised * 100), fearful: Math.round(expr.fearful * 100)
+        };
+        const dominant = Object.keys(bars).reduce((a,b) => bars[a] > bars[b] ? a : b);
+        currentEmotion = dominant;
+        applyEmotionState(dominant, bars);
+        faceapi.draw.drawDetections(canvas, detections);
+      }
+    } catch(e) {}
+  }, 800);
+}
+</script>
+</body>
+</html>
